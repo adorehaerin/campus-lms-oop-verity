@@ -1,94 +1,61 @@
-from datetime import datetime, timedelta
-
-from base_task import AssignmentTask
-from portal import Portal
-from student import Student
-
-
-def format_dt(dt: datetime) -> str:
-    return dt.strftime("%Y-%m-%d %H:%M")
+# main.py
+from base_task import AcademicTask
+from portal import CoursePortal
+from student import StudentProfile
 
 
-def print_student_summary(student: Student) -> None:
-    print(f"\n--- {student.name} ({student.student_id}) ---")
-    if not student.submissions:
-        print("  Submissions: None")
-    else:
-        for task_title, content in student.submissions.items():
-            grade = student.grades.get(task_title)
-            grade_text = f"{grade:g} pts" if grade is not None else "Ungraded"
-            print(f"  - {task_title}: [{grade_text}] -> {content}")
+class SampleTask(AcademicTask):
+    """Minimal concrete task for Practical 1 integration testing."""
+
+    def submit_work(self) -> None:
+        print(f"Work submitted for '{self.title}'.")
+
+    def grade_work(self) -> float:
+        return self.max_points
+
+    def get_details(self) -> str:
+        return f"[TASK] {self.title} (Max: {self.max_points:g}, Graded: {self.is_graded})"
 
 
-def run_demo() -> None:
-    portal = Portal("CS 102 - Object-Oriented Programming")
-    print(f"=== {portal.course_name} ===\n")
+def main() -> None:
+    print("=== 1. Abstraction Check (AcademicTask) ===")
+    try:
+        AcademicTask("Abstract Test", 50)  # type: ignore[abstract]
+    except TypeError as e:
+        print("Blocked direct instantiation of abstract class:", e)
 
-    alice = Student("STU-001", "Alice Santos")
-    bob = Student("STU-002", "Bob Reyes")
-    portal.register_student(alice)
-    portal.register_student(bob)
-    print(f"Students registered : {alice.name}, {bob.name}")
+    task = SampleTask("OOP Lab 1", 50)
+    print(task.get_details())
+    task.submit_work()
 
-    now = datetime.now()
-    lab_task = AssignmentTask(
-        title="OOP Lab 1: Classes & Encapsulation",
-        deadline=now + timedelta(days=3),
-        max_points=50.0,
-    )
-    quiz_task = AssignmentTask(
-        title="Quiz 1: Inheritance Basics",
-        deadline=now - timedelta(hours=2),
-        max_points=20.0,
-    )
-    portal.add_task(lab_task)
-    portal.add_task(quiz_task)
-    print(
-        f"Tasks added         : "
-        f"{lab_task.title} (due {format_dt(lab_task.deadline)}, {lab_task.max_points:g} pts) | "
-        f"{quiz_task.title} (due {format_dt(quiz_task.deadline)}, {quiz_task.max_points:g} pts)\n"
-    )
+    print("\n=== 2. Encapsulation Check (StudentProfile) ===")
+    student = StudentProfile("Kaiza Timbal", "2026-001")
+    student.add_points(35, max_allowed=100)
+    print("After valid points:", student, "| Current score:", student.get_current_score())
 
-    portal.submit_task(
-        student_id="STU-001",
-        task_title="OOP Lab 1: Classes & Encapsulation",
-        content="class Book: pass",
-        submitted_at=now,
-    )
-    portal.assign_grade("STU-001", "OOP Lab 1: Classes & Encapsulation", 47.5)
+    try:
+        student.add_points(-5, max_allowed=100)
+    except ValueError as e:
+        print("Blocked negative points:", e)
 
-    checks = [
-        (
-            "Late Submission",
-            lambda: portal.submit_task(
-                student_id="STU-002",
-                task_title="Quiz 1: Inheritance Basics",
-                content="My late answer",
-                submitted_at=now,
-            ),
-            (PermissionError, ValueError),
-        ),
-        (
-            "Invalid Score",
-            lambda: portal.assign_grade("STU-001", "OOP Lab 1: Classes & Encapsulation", 99.0),
-            (ValueError, TypeError),
-        ),
-        (
-            "Missing Submission",
-            lambda: portal.assign_grade("STU-002", "OOP Lab 1: Classes & Encapsulation", 40.0),
-            (ValueError,),
-        ),
-    ]
+    try:
+        student.add_points(70, max_allowed=100)
+    except ValueError as e:
+        print("Blocked exceeding max allowed points:", e)
 
-    for label, action, expected_exceptions in checks:
-        try:
-            action()
-        except expected_exceptions as exc:
-            print(f"[PASSED - {label}] {exc}")
+    print("Has public 'total_score' attribute?", hasattr(student, "total_score"))
 
-    print_student_summary(alice)
-    print_student_summary(bob)
+    print("\n=== 3. Portal Deadline & Submission Check (CoursePortal) ===")
+    portal = CoursePortal("CS OOP Practicals")
+    portal.accept_submission(student.student_name)
+
+    portal.lock_portal()
+
+    try:
+        portal.accept_submission(student.student_name)
+    except ValueError as e:
+        print("Blocked post-deadline submission:", e)
 
 
 if __name__ == "__main__":
-    run_demo()
+    main()
