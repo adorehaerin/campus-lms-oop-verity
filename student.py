@@ -28,19 +28,3 @@ class StudentProfile:
 
     def __str__(self) -> str:
         return f"StudentProfile({self.student_id} - {self.student_name}: {self.__total_score:g} pts)"
-
-from student import StudentProfile
-
-student = StudentProfile("Member B", "2026-002")
-student.add_points(40, max_allowed=100)
-print(student)
-
-try:
-    student.add_points(-5, max_allowed=100)
-except ValueError as e:
-    print("Blocked negative points:", e)
-
-try:
-    student.add_points(70, max_allowed=100)
-except ValueError as e:
-    print("Blocked over-limit points:", e) 
