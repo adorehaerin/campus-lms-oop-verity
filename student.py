@@ -1,55 +1,46 @@
-class Student:
-    """Student record with encapsulated submissions and grade validation."""
+class StudentProfile:
+    """Student profile with encapsulated score tracking and validation."""
 
-    def __init__(self, student_id: str, name: str):
+    def __init__(self, student_name: str, student_id: str):
+        if not student_name or not student_name.strip():
+            raise ValueError("Student name cannot be empty.")
         if not student_id or not student_id.strip():
             raise ValueError("Student ID cannot be empty.")
-        if not name or not name.strip():
-            raise ValueError("Student name cannot be empty.")
 
-        self.__student_id = student_id.strip()
-        self.__name = name.strip()
-        self.__submissions: dict[str, str] = {}
-        self.__grades: dict[str, float] = {}
+        self.student_name = student_name.strip()
+        self.student_id = student_id.strip()
+        self.__total_score: float = 0.0
 
-    @property
-    def student_id(self) -> str:
-        return self.__student_id
+    def add_points(self, points_earned: float, max_allowed: float | None = None) -> None:
+        if isinstance(points_earned, bool) or not isinstance(points_earned, (int, float)):
+            raise TypeError("Points earned must be a valid number.")
+        if points_earned < 0:
+            raise ValueError("Cannot add negative points!")
+        if max_allowed is not None and (self.__total_score + points_earned) > max_allowed:
+            raise ValueError(
+                f"Cannot exceed maximum allowed points ({max_allowed})."
+            )
 
-    @property
-    def name(self) -> str:
-        return self.__name
+        self.__total_score += float(points_earned)
 
-    @property
-    def submissions(self) -> dict[str, str]:
-        return dict(self.__submissions)
-
-    @property
-    def grades(self) -> dict[str, float]:
-        return dict(self.__grades)
-
-    def record_submission(self, task_title: str, content: str) -> None:
-        if not task_title or not task_title.strip():
-            raise ValueError("Task title cannot be empty.")
-        if not content or not content.strip():
-            raise ValueError("Submission content cannot be empty.")
-
-        self.__submissions[task_title.strip()] = content.strip()
-
-    def set_grade(self, task_title: str, score: float, max_points: float = 100.0) -> None:
-        clean_title = task_title.strip() if isinstance(task_title, str) else ""
-        if not clean_title:
-            raise ValueError("Task title cannot be empty.")
-        if clean_title not in self.__submissions:
-            raise ValueError(f"Cannot assign grade for '{clean_title}': no submission recorded.")
-        if isinstance(score, bool) or not isinstance(score, (int, float)):
-            raise TypeError("Score must be a valid number.")
-        if isinstance(max_points, bool) or not isinstance(max_points, (int, float)) or max_points <= 0:
-            raise ValueError("Max points must be greater than zero.")
-        if score < 0 or score > max_points:
-            raise ValueError(f"Score {score} must be between 0 and {max_points}.")
-
-        self.__grades[clean_title] = float(score)
+    def get_current_score(self) -> float:
+        return self.__total_score
 
     def __str__(self) -> str:
-        return f"Student({self.__student_id} - {self.__name})"
+        return f"StudentProfile({self.student_id} - {self.student_name}: {self.__total_score:g} pts)"
+
+from student import StudentProfile
+
+student = StudentProfile("Member B", "2026-002")
+student.add_points(40, max_allowed=100)
+print(student)
+
+try:
+    student.add_points(-5, max_allowed=100)
+except ValueError as e:
+    print("Blocked negative points:", e)
+
+try:
+    student.add_points(70, max_allowed=100)
+except ValueError as e:
+    print("Blocked over-limit points:", e) 
