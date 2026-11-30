@@ -20,16 +20,22 @@ class AcademicTask(ABC):
         self.__is_graded = False
 
     @property
-    def title(self):
+    def title(self) -> str:
         return self.__title
 
     @property
-    def max_points(self):
+    def max_points(self) -> float:
         return self.__max_points
 
     @property
-    def is_graded(self):
+    def is_graded(self) -> bool:
         return self.__is_graded
+
+    @is_graded.setter
+    def is_graded(self, value: bool) -> None:
+        if not isinstance(value, bool):
+            raise TypeError("is_graded must be a boolean.")
+        self.__is_graded = value
 
     @abstractmethod
     def submit_work(self):
