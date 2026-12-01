@@ -1,53 +1,43 @@
+from base_task import AcademicTask
 
-from abc import ABC, abstractmethod
 
+class Quiz(AcademicTask):
+    """Quiz assignment subclass graded by proportion of correct answers."""
 
-class AcademicTask(ABC):
-    """Abstract base class for academic tasks."""
+    def __init__(self, title: str, max_points: float, total_questions: int):
+        if (
+            not isinstance(total_questions, int)
+            or isinstance(total_questions, bool)
+            or total_questions <= 0
+        ):
+            raise ValueError("Total questions must be a positive integer.")
 
-    def __init__(self, title: str, max_points: float):
-        if not isinstance(title, str) or not title.strip():
-            raise ValueError("Task title cannot be empty.")
-
-        if not isinstance(max_points, (int, float)) or isinstance(max_points, bool):
-            raise TypeError("Max points must be a number.")
-
-        if max_points <= 0:
-            raise ValueError("Max points must be greater than zero.")
-
-        self.__title = title.strip()
-        self.__max_points = float(max_points)
-        self.__is_graded = False
+        super().__init__(title, max_points)
+        self.__total_questions: int = total_questions
+        self.correct_answers: int = 0
 
     @property
-    def title(self) -> str:
-        return self.__title
+    def total_questions(self) -> int:
+        return self.__total_questions
 
-    @property
-    def max_points(self) -> float:
-        return self.__max_points
+    def submit_work(self, correct_answers: int) -> None:
+        if not isinstance(correct_answers, int) or isinstance(correct_answers, bool):
+            raise ValueError("Correct answers must be an integer.")
 
-    @property
-    def is_graded(self) -> bool:
-        return self.__is_graded
+        if correct_answers < 0 or correct_answers > self.__total_questions:
+            raise ValueError("Invalid number of correct answers.")
 
-    @is_graded.setter
-    def is_graded(self, value: bool) -> None:
-        if not isinstance(value, bool):
-            raise TypeError("is_graded must be a boolean.")
-        self.__is_graded = value
+        self.correct_answers = correct_answers
+        print(f"Quiz submitted: {self.title}")
 
-    @abstractmethod
-    def submit_work(self):
-        """Submit academic work."""
-        pass
+    def grade_work(self) -> float:
+        self.is_graded = True
+        score = (self.correct_answers / self.__total_questions) * self.max_points
+        return float(score)
 
-    @abstractmethod
-    def grade_work(self):
-        """Grade submitted academic work."""
-        pass
-
-    @abstractmethod
-    def get_details(self):
-        """Return task details."""
-        pass
+    def get_details(self) -> None:
+        print(
+            f"[QUIZ] {self.title} - Max Points: {self.max_points} | "
+            f"Score Ratio: {self.correct_answers}/{self.__total_questions} | "
+            f"Graded: {self.is_graded}"
+        )
