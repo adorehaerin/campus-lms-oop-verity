@@ -1,4 +1,3 @@
-# auto_grader.py
 from collections.abc import Iterable
 from student import StudentProfile
 
@@ -17,7 +16,7 @@ class BatchGrader:
         ):
             raise TypeError("assignment_list must be an iterable of tasks.")
 
-        print(f"--- Running Auto-Grader for {student_profile.student_name} ---")
+        print(f"\n--- Running Auto-Grader for {student_profile.student_name} ---")
 
         for assignment in assignment_list:
             assignment.get_details()
