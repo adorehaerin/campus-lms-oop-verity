@@ -1,61 +1,55 @@
-# main.py
-from base_task import AcademicTask
+from auto_grader import BatchGrader
+from essay_task import Essay
 from portal import CoursePortal
+from quiz_task import Quiz
 from student import StudentProfile
 
 
-class SampleTask(AcademicTask):
-    """Minimal concrete task for Practical 1 integration testing."""
+def run_practical_1_checks() -> None:
+    print("=== Practical 1: Data Integrity Checks ===")
+    student = StudentProfile("Kaiza Timbal", "2026-001", max_allowed_points=100)
+    portal = CoursePortal("CS OOP 101")
 
-    def submit_work(self) -> None:
-        print(f"Work submitted for '{self.title}'.")
-
-    def grade_work(self) -> float:
-        return self.max_points
-
-    def get_details(self) -> str:
-        return f"[TASK] {self.title} (Max: {self.max_points:g}, Graded: {self.is_graded})"
-
-
-def main() -> None:
-    print("=== 1. Abstraction Check (AcademicTask) ===")
+    # 1. Prove negative points are blocked
     try:
-        AcademicTask("Abstract Test", 50)  # type: ignore[abstract]
-    except TypeError as e:
-        print("Blocked direct instantiation of abstract class:", e)
+        student.add_points(-5)
+    except ValueError as err:
+        print(f"Blocked negative points: {err}")
 
-    task = SampleTask("OOP Lab 1", 50)
-    print(task.get_details())
-    task.submit_work()
-
-    print("\n=== 2. Encapsulation Check (StudentProfile) ===")
-    student = StudentProfile("Kaiza Timbal", "2026-001")
-    student.add_points(35, max_allowed=100)
-    print("After valid points:", student, "| Current score:", student.get_current_score())
-
-    try:
-        student.add_points(-5, max_allowed=100)
-    except ValueError as e:
-        print("Blocked negative points:", e)
-
-    try:
-        student.add_points(70, max_allowed=100)
-    except ValueError as e:
-        print("Blocked exceeding max allowed points:", e)
-
-    print("Has public 'total_score' attribute?", hasattr(student, "total_score"))
-
-    print("\n=== 3. Portal Deadline & Submission Check (CoursePortal) ===")
-    portal = CoursePortal("CS OOP Practicals")
+    # 2. Prove portal locks and blocks late submissions
     portal.accept_submission(student.student_name)
-
     portal.lock_portal()
-
     try:
         portal.accept_submission(student.student_name)
-    except ValueError as e:
-        print("Blocked post-deadline submission:", e)
+    except ValueError as err:
+        print(f"Blocked locked submission: {err}")
+
+
+def run_finals_week_simulation() -> None:
+    print("\n=== Practical 2: Finals Week Simulation ===")
+    student = StudentProfile("Kaiza Timbal", "2026-001")
+    portal = CoursePortal("Campus LMS OOP")
+
+    portal.accept_submission(student.student_name)
+
+    quiz_1 = Quiz("OOP Concepts Quiz", max_points=20, total_questions=10)
+    quiz_1.submit_work(9)
+
+    quiz_2 = Quiz("Polymorphism & Inheritance Quiz", max_points=20, total_questions=5)
+    quiz_2.submit_work(4)
+
+    essay_passing = Essay("Encapsulation Reflection", max_points=25, minimum_words=150)
+    essay_passing.submit_work(175)
+
+    essay_short = Essay("Polymorphism Case Study", max_points=25, minimum_words=200)
+    essay_short.submit_work(120)
+
+    assignments = [quiz_1, quiz_2, essay_passing, essay_short]
+
+    grader = BatchGrader()
+    grader.process_grades(assignments, student)
 
 
 if __name__ == "__main__":
-    main()
+    run_practical_1_checks()
+    run_finals_week_simulation()
